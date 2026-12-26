@@ -8,20 +8,27 @@ A tiny compiler is a clear demonstration of the path from source text to an exec
 
 The compiler traverses supported expression AST nodes and emits stack instructions. The executor applies arithmetic to operands with a defined error path. A separate constant folder recursively evaluates approved integer operations and counts how many runtime operations could be removed.
 
+### Constant-folding arithmetic
+
+The optimizer accepts only supported integer expressions; invalid syntax, unsupported operators and arithmetic errors are recorded instead of evaluated as arbitrary code.
+
 ```mermaid
 flowchart TD
-    A["Arithmetic expression strings"]
-    B["Compile and execute stack code"]
-    C["Fold supported constants"]
-    D["Programs and eliminated operations"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["CLI or local HTTP response"]
+    A["Arithmetic expression"] --> B["Parse expression AST"]
+    B -->|Parse succeeds| C{"Node is integer constant?"}
+    B -->|Syntax error| X["Record rejected expression"]
+    C -->|Yes| D["Return constant and zero operations"]
+    C -->|No| E{"Supported binary operator?"}
+    E -->|No| X
+    E -->|Yes| F["Recursively fold left and right operands"]
+    F --> G{"Magnitude and arithmetic valid?"}
+    G -->|No| X
+    G -->|Yes| H["Apply operator and accumulate operation count"]
+    D --> I["Store constant-folding result"]
+    H --> I
+    I --> J["Sum eliminated runtime operations"]
+    X --> J
 ```
-
-The two branches use the same input. `constant_optimizer.py` contributes its own findings to the report assembled by `expression_suite.py`, so the results can be inspected side by side.
 
 ## Getting started
 
